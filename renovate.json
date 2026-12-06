@@ -5,6 +5,11 @@
     {
       "matchManagers": ["dockerfile"],
       "pinDigests": true
+    },
+    {
+      "description": "quic-go v0.65.0 and later don't compile with Caddy v2.11.9. Remove this rule once Caddy supports them.",
+      "matchPackageNames": ["github.com/quic-go/quic-go"],
+      "allowedVersions": "<0.65.0"
     }
   ],
   "customManagers": [
