@@ -1,5 +1,5 @@
 # ---- BUILD STAGE ----
-FROM golang:1.27.3-alpine AS builder
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS builder
 
 # The renovate comments tell Renovate where to find new versions.
 # renovate: datasource=github-releases depName=caddyserver/caddy
@@ -12,6 +12,8 @@ ARG CLOUDFLARE_DNS_VERSION=v0.2.4
 ARG REDIS_STORAGE_VERSION=v1.9.0
 # Newer than the version Caddy ships. Remove the --replace line once Caddy requires
 # this version or newer. The build workflow fails if the replace would downgrade it.
+# v0.65.0 and later don't compile with Caddy v2.11.9 (h3qlog.DefaultConnectionTracer
+# was removed), so Renovate PRs for them will fail until Caddy catches up.
 # renovate: datasource=go depName=github.com/quic-go/quic-go
 ARG QUIC_GO_VERSION=v0.64.1
 
@@ -29,7 +31,7 @@ RUN go install github.com/caddyserver/xcaddy/cmd/xcaddy@${XCADDY_VERSION} && \
 # ---- RUNTIME STAGE ----
 # Alpine is kept on purpose: it provides sh, nc, timeout and ip for local
 # startup and health commands, and curl is installed for health checks.
-FROM alpine:3.24 AS runtime
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runtime
 
 RUN apk add --no-cache ca-certificates curl tzdata && \
     mkdir -p /config /data /srv /etc/caddy /usr/share/caddy && \
@@ -45,7 +47,7 @@ COPY default/index.html /usr/share/caddy/index.html
 ENV XDG_CONFIG_HOME=/config \
     XDG_DATA_HOME=/data
 
-EXPOSE 80 443 443/udp 2019
+EXPOSE 80 443 443/udp
 
 WORKDIR /srv
 
