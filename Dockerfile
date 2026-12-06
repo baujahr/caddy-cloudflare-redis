@@ -13,7 +13,7 @@ ARG REDIS_STORAGE_VERSION=v1.9.0
 # Newer than the version Caddy ships. Remove the --replace line once Caddy requires
 # this version or newer. The build workflow fails if the replace would downgrade it.
 # v0.65.0 and later don't compile with Caddy v2.11.9 (h3qlog.DefaultConnectionTracer
-# was removed), so Renovate PRs for them will fail until Caddy catches up.
+# was removed). renovate.json holds quic-go below v0.65.0 until Caddy supports it.
 # renovate: datasource=go depName=github.com/quic-go/quic-go
 ARG QUIC_GO_VERSION=v0.64.1
 

@@ -132,7 +132,7 @@ To stay on a build, set that tag as `image:` in your override.
 
 ## Updates
 
-The image is rebuilt only when `Dockerfile` or `default/` changes on `main`, or when the workflow is run by hand on `main`. Pull requests that touch the image are built and tested on both architectures, but never published. Renovate proposes new versions of Caddy, the plugins and the base images, and keeps the base images pinned by digest. To update a host, run `docker compose pull && docker compose up -d`, or use a tool like Watchtower that follows `latest`.
+The image is rebuilt only when `Dockerfile`, `default/` or `.dockerignore` changes on `main`, or when the workflow is run by hand on `main`. Pull requests that touch the image are built and tested on both architectures, but never published. Renovate proposes new versions of Caddy, the plugins and the base images, and keeps the base images pinned by digest. To update a host, run `docker compose pull && docker compose up -d`, or use a tool like Watchtower that follows `latest`.
 
 ## License
 
