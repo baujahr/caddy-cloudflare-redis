@@ -15,7 +15,7 @@ ARG REDIS_STORAGE_VERSION=v1.9.0
 # v0.65.0 and later don't compile with Caddy v2.11.9 (h3qlog.DefaultConnectionTracer
 # was removed), so Renovate PRs for them will fail until Caddy catches up.
 # renovate: datasource=go depName=github.com/quic-go/quic-go
-ARG QUIC_GO_VERSION=v0.64.1
+ARG QUIC_GO_VERSION=v0.66.0
 
 RUN apk add --no-cache git
 
