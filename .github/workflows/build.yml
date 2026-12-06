@@ -1,21 +1,30 @@
 name: Build image
 
 on:
+  # PRs are built and tested, but never published.
+  pull_request:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - default/**
+      - .dockerignore
+      - .github/workflows/build.yml
   push:
     branches: [main]
     paths:
       - Dockerfile
       - default/**
+  # Publishes only when run on main. On any other branch it only builds and tests.
   workflow_dispatch:
 
 permissions:
   contents: read
-  packages: write
 
-# Builds run in order, so an older build can't overwrite latest.
+# Builds of main run in order, so an older build can't overwrite latest.
+# A new push to a PR cancels that PR's running build.
 concurrency:
-  group: build
-  cancel-in-progress: false
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -27,8 +36,13 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Build
         run: docker build -t caddy-cloudflare-redis:ci .
@@ -75,6 +89,7 @@ jobs:
           done
 
       - name: Push
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ARCH: ${{ matrix.arch }}
@@ -87,9 +102,15 @@ jobs:
 
   publish:
     needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Publish multi-arch tags
         env:
