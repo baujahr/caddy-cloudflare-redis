@@ -31,7 +31,7 @@ RUN go install github.com/caddyserver/xcaddy/cmd/xcaddy@${XCADDY_VERSION} && \
 # ---- RUNTIME STAGE ----
 # Alpine is kept on purpose: it provides sh, nc, timeout and ip for local
 # startup and health commands, and curl is installed for health checks.
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runtime
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS runtime
 
 RUN apk add --no-cache ca-certificates curl tzdata && \
     mkdir -p /config /data /srv /etc/caddy /usr/share/caddy && \
