@@ -1,5 +1,5 @@
 # ---- BUILD STAGE ----
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS builder
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS builder
 
 # The renovate comments tell Renovate where to find new versions.
 # renovate: datasource=github-releases depName=caddyserver/caddy
@@ -17,6 +17,23 @@ ARG REDIS_STORAGE_VERSION=v1.9.0
 # renovate: datasource=go depName=github.com/quic-go/quic-go
 ARG QUIC_GO_VERSION=v0.64.1
 
+# Temporary workarounds for Caddy v2.11.9 CVEs: these 7 transitive --replace
+# pins can be removed on the next Caddy release.
+# renovate: datasource=go depName=github.com/smallstep/certificates
+ARG SMALLSTEP_CERTIFICATES_VERSION=v0.31.0
+# renovate: datasource=go depName=go.step.sm/crypto
+ARG STEP_CRYPTO_VERSION=v0.96.1
+# renovate: datasource=go depName=github.com/klauspost/compress
+ARG KLAUSPOST_COMPRESS_VERSION=v1.21.0
+# renovate: datasource=go depName=go.opentelemetry.io/contrib/exporters/autoexport
+ARG OTEL_AUTOEXPORT_VERSION=v0.73.0
+# renovate: datasource=go depName=go.opentelemetry.io/contrib/bridges/prometheus
+ARG OTEL_BRIDGE_PROMETHEUS_VERSION=v0.73.0
+# renovate: datasource=go depName=go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp
+ARG OTEL_HTTP_VERSION=v0.73.0
+# renovate: datasource=go depName=go.opentelemetry.io/contrib/propagators/autoprop
+ARG OTEL_AUTOPROP_VERSION=v0.73.0
+
 RUN apk add --no-cache git
 
 WORKDIR /src
@@ -26,14 +43,21 @@ RUN go install github.com/caddyserver/xcaddy/cmd/xcaddy@${XCADDY_VERSION} && \
         --output /usr/bin/caddy \
         --with github.com/caddy-dns/cloudflare@${CLOUDFLARE_DNS_VERSION} \
         --with github.com/pberkel/caddy-storage-redis@${REDIS_STORAGE_VERSION} \
-        --replace github.com/quic-go/quic-go=github.com/quic-go/quic-go@${QUIC_GO_VERSION}
+        --replace github.com/quic-go/quic-go=github.com/quic-go/quic-go@${QUIC_GO_VERSION} \
+        --replace github.com/smallstep/certificates=github.com/smallstep/certificates@${SMALLSTEP_CERTIFICATES_VERSION} \
+        --replace go.step.sm/crypto=go.step.sm/crypto@${STEP_CRYPTO_VERSION} \
+        --replace github.com/klauspost/compress=github.com/klauspost/compress@${KLAUSPOST_COMPRESS_VERSION} \
+        --replace go.opentelemetry.io/contrib/exporters/autoexport=go.opentelemetry.io/contrib/exporters/autoexport@${OTEL_AUTOEXPORT_VERSION} \
+        --replace go.opentelemetry.io/contrib/bridges/prometheus=go.opentelemetry.io/contrib/bridges/prometheus@${OTEL_BRIDGE_PROMETHEUS_VERSION} \
+        --replace go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp=go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp@${OTEL_HTTP_VERSION} \
+        --replace go.opentelemetry.io/contrib/propagators/autoprop=go.opentelemetry.io/contrib/propagators/autoprop@${OTEL_AUTOPROP_VERSION}
 
 # ---- RUNTIME STAGE ----
 # Alpine is kept on purpose: it provides sh, nc, timeout and ip for local
 # startup and health commands, and curl is installed for health checks.
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runtime
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS runtime
 
-RUN apk add --no-cache ca-certificates curl tzdata && \
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates curl tzdata && \
     mkdir -p /config /data /srv /etc/caddy /usr/share/caddy && \
     chown 65532:65532 /config /data && \
     chmod 1777 /config /data
